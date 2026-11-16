@@ -1,0 +1,278 @@
+
+==========================================================================================
+1. AUDITORÍA DE LOS DATOS
+Pregunta: ¿Lo que dice la documentación coincide con lo que trae el archivo?
+==========================================================================================
+Filas: 30000 | columnas: 25 | faltantes: 0 | IDs duplicados: 0
+Encabezado: en el CSV la columna BILL_AMT1 venía como 't' (se corrige al leer).
+
+--- Códigos no documentados en las variables sociodemográficas ---
+EDUCATION
+    0     1     2     3     4     5     6 
+   14 10585 14030  4917   123   280    51 
+MARRIAGE
+    0     1     2     3 
+   54 13659 15964   323 
+
+--- Códigos de estado (PAY_) por mes ---
+      mes
+codigo   abr   may   jun   jul   ago   sep
+    -2  4895  4546  4348  4085  3782  2759
+    -1  5740  5539  5687  5938  6050  5686
+    0  16286 16947 16455 15764 15730 14737
+    1      0     0     2     4    28  3688
+    2   2766  2626  3159  3819  3927  2667
+    3    184   178   180   240   326   322
+    4     49    84    69    76    99    76
+    5     13    17    35    21    25    26
+    6     19     4     5    23    12    11
+    7     46    58    58    27    20     9
+    8      2     1     2     3     1    19
+
+--- ¿De dónde viene cada código? Transiciones julio -> agosto y agosto -> septiembre (3 = 3 o más) ---
+     agosto
+julio    -2    -1     0     1     2     3
+   -2  3377   402   239    12    55     0
+   -1   401  4673   548     9   307     0
+   0      1   571 14074     1  1117     0
+   1      0     0     0     4     0     0
+   2      3   385   837     2  2302   290
+   3      0    19    32     0   146   193
+      septiembre
+agosto    -2    -1     0     1     2     3
+    -2  2561     0     0  1221     0     0
+    -1   193  4641   478   612   126     0
+    0      0   603 14259     3   865     0
+    1      0     0     0    28     0     0
+    2      5   387     0  1672  1591   272
+    3      0    55     0   152    85   191
+
+--- Atrasos que saltan dos meses o más de un mes al siguiente (no debería pasar) ---
+abr->may may->jun jun->jul jul->ago ago->sep 
+  "2.9%"   "4.2%"   "5.4%"   "4.9%"   "3.3%" 
+
+--- ¿Qué pago describe cada código? % que pagó el total del resumen de ese mes, durante el mes siguiente ---
+      mes
+codigo abr   may   jun   jul   ago  
+    -2 93.5% 93.4% 93.8% 94.3% 92.8%
+    -1 97.8% 98.2% 98.9% 98.9% 98.1%
+    0  1.2%  0.9%  0.8%  0.8%  0.8% 
+    2  0.3%  0.3%  0.5%  0.4%  0.3% 
+=> El estado de junio se conoce recién con el pago de julio; el de septiembre depende de octubre.
+
+--- Atrasos sin deuda: código >= 1 en un mes sin resumen que pagar (imposible) ---
+            abr  may  jun  jul  ago  sep  
+atrasos     3079 2968 3510 4213 4438 6818 
+sin_resumen 0.7% 1.8% 2.7% 3.0% 1.9% 24.8%
+Septiembre, '1' de clientes que en agosto estaban en -2 o -1: 1833; sin resumen de septiembre: 92.1%
+
+--- Montos: saldos negativos, por encima del límite y desfase pago/resumen ---
+                   abr    may    jun    jul    ago    sep   
+saldo_negativo     "2.3%" "2.2%" "2.2%" "2.2%" "2.2%" "2.0%"
+saldo_sobre_limite "2.7%" "2.7%" "3.4%" "5.3%" "6.5%" "7.0%"
+El pago de septiembre coincide con el resumen de agosto: 13.6% | con el de septiembre: 2.2%
+
+==========================================================================================
+2. DEFINICIÓN DEL PROBLEMA
+Pregunta: ¿A quién evaluamos, con qué información y qué cuenta como 'malo'?
+==========================================================================================
+Atrasados en junio (fuera de la población): 3510 clientes (11.7%); mora posterior: 78.9%.
+Población: 26490 clientes -> entrenamiento 18543 | validación 7947 (70/30, semilla 2026).
+
+--- Tasa de mora según la definición (entrenamiento) ---
+                                definicion  tasa
+1    >= 1 con deuda en jul-sep (principal) 15.3%
+2 >= 1 en jul-sep (literal de la consigna) 21.4%
+3                          >= 2 en jul-sep 14.8%
+
+--- Tasa de mora por estado de junio, según la definición (entrenamiento) ---
+   malo_dep malo_1  malo_2 
+-2 "5.0%"   "26.1%" "3.7%" 
+-1 "12.6%"  "22.1%" "11.6%"
+0  "19.0%"  "19.9%" "18.8%"
+(-2 = sin consumo, -1 = pagó el total, 0 = revolvente)
+
+==========================================================================================
+3. MODELOS
+Pregunta: ¿Qué aprende cada modelo y tiene sentido de negocio?
+==========================================================================================
+
+--- 3.1 Logit de referencia: columnas originales disponibles a fin de junio, tal como vienen ---
+             Estimate Pr(>|z|)
+(Intercept) -0.965085 0.000000
+LIMIT_BAL   -0.000003 0.000000
+PAY_4        0.003858 0.940000
+PAY_5        0.270220 0.000000
+PAY_6        0.347520 0.000000
+BILL_AMT4   -0.000001 0.458158
+BILL_AMT5    0.000005 0.007183
+BILL_AMT6   -0.000004 0.002775
+PAY_AMT4    -0.000008 0.001485
+PAY_AMT5     0.000003 0.115498
+PAY_AMT6    -0.000003 0.087207
+
+--- 3.2 Scorecard: IV de cada variable candidata (tramos armados en entrenamiento) ---
+            variable                        descripcion tramos    IV en_modelo
+1             limite                 Límite de la línea      9 0.301      TRUE
+2            uso_jun            Uso del límite en junio      7 0.228      TRUE
+3            uso_max                 Uso máximo abr-jun      8 0.219     FALSE
+4         estado_jun            Estado de pago en junio      3 0.216      TRUE
+5           uso_prom               Uso promedio abr-jun      8 0.210     FALSE
+6       meses_atraso           Meses con atraso abr-may      2 0.203      TRUE
+7  meses_sin_consumo                  Meses sin consumo      2 0.186     FALSE
+8           pago_jun         Proporción pagada en junio      5 0.185      TRUE
+9          pago_prom Proporción pagada promedio may-jun      6 0.182     FALSE
+10  meses_revolvente                Meses en revolvente      2 0.157     FALSE
+11           vol_uso                Volatilidad del uso      6 0.089     FALSE
+12          tend_uso            Cambio del uso abr->jun      3 0.035      TRUE
+Salieron por coeficiente negativo: vol_uso 
+
+--- Coeficientes del logit sobre WoE (deberían ser positivos y cercanos a 1) ---
+             Estimate Std. Error
+(Intercept)     1.706      0.022
+limite          0.748      0.041
+uso_jun         0.218      0.064
+estado_jun      0.421      0.070
+meses_atraso    0.746      0.044
+pago_jun        0.251      0.067
+tend_uso        0.286      0.114
+
+--- Tarjeta de puntos (600 puntos = odds 50 a 1, PDO = 20) ---
+     variable             tramo     n tasa_mora    woe puntos
+       limite      (-Inf,3e+04]  2163     0.312 -0.917   69.6
+       limite     (3e+04,5e+04]  2103     0.208 -0.373   81.4
+       limite     (5e+04,8e+04]  1825     0.196 -0.298   83.0
+       limite   (8e+04,1.1e+05]  1357     0.183 -0.210   84.9
+       limite (1.1e+05,1.5e+05]  2076     0.138  0.126   92.1
+       limite   (1.5e+05,2e+05]  2573     0.106  0.427   98.6
+       limite   (2e+05,2.3e+05]  1306     0.103  0.461   99.3
+       limite (2.3e+05,2.8e+05]  1492     0.101  0.483   99.8
+       limite    (2.8e+05, Inf]  3648     0.078  0.764  105.9
+      uso_jun          (-Inf,0]  2677     0.068  0.916   95.2
+      uso_jun          (0,0.19]  6595     0.119  0.297   91.3
+      uso_jun      (0.19,0.359]  1854     0.145  0.070   89.8
+      uso_jun     (0.359,0.525]  1854     0.167 -0.099   88.8
+      uso_jun     (0.525,0.714]  1854     0.189 -0.250   87.8
+      uso_jun      (0.714,0.92]  1854     0.247 -0.593   85.7
+      uso_jun       (0.92, Inf]  1855     0.267 -0.700   85.0
+   estado_jun                -2  3070     0.050  1.226  104.3
+   estado_jun                -1  3942     0.126  0.226   92.1
+   estado_jun                 0 11531     0.190 -0.259   86.2
+ meses_atraso        (-Inf,0.5] 17406     0.135  0.145   92.5
+ meses_atraso        (0.5, Inf]  1137     0.428 -1.419   58.8
+     pago_jun     (-Inf,0.0237]  1568     0.279 -0.757   83.9
+     pago_jun    (0.0237,0.106]  7835     0.185 -0.223   87.8
+     pago_jun     (0.106,0.472]  1567     0.154 -0.003   89.4
+     pago_jun      (0.472, Inf]  4702     0.097  0.526   93.2
+     pago_jun          Especial  2871     0.092  0.578   93.6
+     tend_uso     (-Inf,-0.021]  3709     0.203 -0.339   86.6
+     tend_uso  (-0.021,-0.0078]  1854     0.155 -0.011   89.3
+     tend_uso    (-0.0078, Inf] 12980     0.139  0.115   90.3
+
+Chequeo tarjeta vs. modelo: diferencia máxima = 1.14e-13 puntos
+
+==========================================================================================
+4. EVALUACIÓN
+Pregunta: ¿Ordena bien, sus probabilidades son creíbles y cuánto depende de la definición?
+==========================================================================================
+
+--- Exactitud (validación, corte en PD = 50%) ---
+nunca_predice_mora              logit          scorecard 
+           "84.7%"            "84.6%"            "84.6%" 
+
+--- Discriminación ---
+                  AUC  Gini    KS
+logit_train     0.693 0.386 0.278
+logit_valid     0.688 0.376 0.271
+scorecard_train 0.705 0.410 0.303
+scorecard_valid 0.698 0.396 0.289
+
+--- Calibración en validación por deciles de PD ---
+   grupo   n pd_media tasa_obs dentro_ic95 logit.pd_media logit.tasa_obs logit.dentro_ic95
+1      1 795    0.044    0.035        TRUE          0.035          0.044              TRUE
+2      2 795    0.065    0.077        TRUE          0.059          0.062              TRUE
+3      3 794    0.081    0.079        TRUE          0.080          0.087              TRUE
+4      4 795    0.097    0.092        TRUE          0.101          0.112              TRUE
+5      5 795    0.116    0.126        TRUE          0.128          0.127              TRUE
+6      6 794    0.135    0.140        TRUE          0.157          0.140              TRUE
+7      7 795    0.171    0.179        TRUE          0.190          0.164              TRUE
+8      8 794    0.200    0.175        TRUE          0.222          0.200              TRUE
+9      9 795    0.242    0.231        TRUE          0.244          0.229              TRUE
+10    10 795    0.392    0.394        TRUE          0.333          0.364              TRUE
+PD media vs. tasa observada: scorecard 15.4% vs 15.3% | logit 15.5% vs 15.3%
+
+--- Estabilidad del puntaje (PSI entrenamiento vs. validación) ---
+PSI = 0.0011
+
+--- ¿Qué variables sostienen la discriminación? Tarjetas alternativas (AUC en validación) ---
+            completa limite_estado_atraso           sin_limite 
+               0.698                0.693                0.672 
+
+--- Sensibilidad a la definición de malo (cada scorecard se reentrena con su propia marca) ---
+         tasa_valid AUC_propio AUC_scorecard_principal IV_estado_jun variables                                                           
+malo_dep 15.3%      0.698      0.698                   0.216         limite, uso_jun, estado_jun, meses_atraso, pago_jun, tend_uso       
+malo_1   21.1%      0.66       0.568                   0.017         pago_jun, limite, meses_atraso, uso_prom, meses_revolvente, tend_uso
+malo_2   14.7%      0.714      0.716                   0.293         limite, estado_jun, uso_jun, pago_prom, meses_atraso, tend_uso      
+
+==========================================================================================
+5. DECISIÓN
+Pregunta: ¿A quién le mantenemos la línea y cuánto mejora frente al sistema actual?
+==========================================================================================
+Equilibrio: PD = 25.0% -> corte = 518.8 puntos | corte que maximiza el resultado en entrenamiento: 522.9 puntos (PD 22.4%)
+
+--- Políticas en validación (resultado realizado, millones de NT$) ---
+                                   restringidos saldo_restring mora_mantenidos mora_restring resultado_MM
+Mantener a todos                   0.0%         0.0%           15.3%           -             24.2        
+Sistema actual (atraso en abr-may) 6.6%         7.3%           13.5%           39.8%         27.7        
+Logit: PD < 25%                    12.4%        9.0%           12.4%           35.6%         26.3        
+Scorecard: puntaje >= corte 25%    13.1%        10.2%          12.2%           36.0%         28          
+Scorecard: corte óptimo de train   15.5%        12.4%          11.8%           34.1%         28          
+Scorecard sin límite: corte 25%    6.5%         7.5%           13.5%           40.6%         27.6        
+Resultado esperado según el scorecard para su política: 27.3 MM (realizado: 28 MM)
+
+--- Diferencia contra el sistema actual, con IC 90% bootstrap (millones de NT$) ---
+                                 diferencia ic90_inf ic90_sup
+Mantener a todos                      -3.49    -4.80    -2.27
+Logit: PD < 25%                       -1.40    -2.44    -0.40
+Scorecard: puntaje >= corte 25%        0.29    -0.07     0.65
+Scorecard: corte óptimo de train       0.31    -0.13     0.77
+Scorecard sin límite: corte 25%       -0.11    -0.28    -0.01
+Restringidos por el scorecard que el sistema actual mantiene: 574 (mora 31.0%)
+
+--- Sensibilidad a los parámetros de negocio (validación, millones de NT$) ---
+      ingreso lgd PD_eq corte restring todos actual scorecard
+ [1,]     0.1 0.4 0.200   527    0.254   6.8    9.6      10.4
+ [2,]     0.2 0.4 0.333   507    0.048  34.8   36.2      35.6
+ [3,]     0.3 0.4 0.429   495    0.034  62.9   62.9      62.9
+ [4,]     0.1 0.6 0.143   539    0.419  -3.9    1.0       4.1
+ [5,]     0.2 0.6 0.250   519    0.131  24.2   27.7      28.0
+ [6,]     0.3 0.6 0.333   507    0.048  52.2   54.3      53.3
+ [7,]     0.1 0.8 0.111   547    0.573 -14.5   -7.5       2.0
+ [8,]     0.2 0.8 0.200   527    0.254  13.5   19.1      20.7
+ [9,]     0.3 0.8 0.273   515    0.123  41.6   45.8      46.0
+
+--- Motivos por cliente: puntos perdidos frente al mejor tramo de cada variable ---
+
+      Límite de la línea Meses con atraso abr-may 
+                   0.659                    0.341 
+
+Ejemplo, cliente 2 (puntaje 508, PD 32.5%):
+  Meses con atraso abr-may: -34 puntos frente al mejor tramo
+  Estado de pago en junio: -18 puntos frente al mejor tramo
+
+==========================================================================================
+6. RESPONSABILIDAD
+Pregunta: ¿El modelo trata parecido a los grupos? ¿Hace falta usar datos sensibles?
+==========================================================================================
+ variable   grupo    n mora_obs pd_media   AUC restringidos limite_mediano
+     sexo  hombre 3137    0.166    0.164 0.692        0.161         140000
+     sexo   mujer 4810    0.144    0.148 0.700        0.112         150000
+     edad     <30 2536    0.180    0.182 0.689        0.189          90000
+     edad   30-44 4008    0.138    0.138 0.690        0.099         200000
+     edad     45+ 1403    0.145    0.153 0.716        0.120         150000
+    civil  casado 3644    0.147    0.144 0.701        0.106         170000
+    civil soltero 4204    0.157    0.162 0.694        0.151         140000
+    civil    otro   99    0.162    0.191 0.755        0.242          60000
+
+--- ¿Cuánto aportarían los datos sensibles? (logit sobre el puntaje, AUC en validación) ---
+AUC scorecard: 0.698 | scorecard + sexo, edad y estado civil: 0.698
