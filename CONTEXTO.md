@@ -5,15 +5,18 @@ Está pensado para que alguien retome el trabajo sin releer la consigna ni el hi
 
 **Leyenda:** ✅ = verificado con los datos · 🔶 = hipótesis o decisión pendiente · ❌ = idea descartada o corregida.
 
-**Estado en una línea:** el pipeline en R corre de punta a punta (`Rscript main.R`, ≈4 s). La investigación de
-consistencia de los datos está terminada (sección 6). **Pendiente:** confirmar la propuesta de limpieza A–D (sección 7),
-generar el CSV limpio, volver a correr el pipeline sobre él y escribir la página para el Gerente.
+**Estado en una línea:** la limpieza A–D está aplicada (`R/00_limpieza.R` → `datos/base_limpia.csv`, 25.940 clientes,
+14,9% de malos) y el pipeline corre de punta a punta sobre ella (`Rscript main.R`, ≈6,5 min por la validación cruzada de la
+red), incluida la red neuronal (`R/07_red_neuronal.R`). El informe con la carilla para el Gerente está en
+`informe/Informe_linea_de_credito.pdf`. Decidido: las variables de julio no entran. **Pendiente:** solo los
+opcionales (sección 12).
 
 ---
 
 ## 0. Reglas de trabajo
 
-- **En R base** (la consigna dice que alcanza; `nnet` solo si sobra tiempo). R 4.4.1 en `/usr/local/bin/R`.
+- **En R base** (la consigna dice que alcanza; `nnet` solo si sobra tiempo). R 4.4.1 en `/usr/local/bin/R` (en Windows:
+  `C:\Program Files\R\R-4.4.1\bin\Rscript.exe`).
 - **Trabajo independiente** del TP de la barrera (`Riesgos/TP/`): no se importa nada de ahí.
 - **No usar la variable objetivo tal como viene** (`default payment next month`): se arma una ventana propia.
 - **Ser críticos:** decir qué no se sabe o no se pudo comprobar. "El AUC más alto, por sí solo, no gana nada."
@@ -27,12 +30,15 @@ generar el CSV limpio, volver a correr el pipeline sobre él y escribir la pági
 | `material/Classic_scorecard.pdf` | Clase sobre el scorecard clásico (tramos, WoE, IV, logit, puntos, corte) |
 | `material/3_default_credit_card_clients_uci.xls` | Datos originales UCI (Taiwán, 2005): 30.000 clientes × 25 columnas |
 | `datos/default_credit_card_clients.csv` | El .xls convertido a CSV. ⚠️ **La columna `BILL_AMT1` viene con el encabezado `t`**; `leer_datos()` la corrige |
-| `main.R` | Corre todo el pipeline y guarda la salida |
+| `datos/base_limpia.csv` | Generada por `R/00_limpieza.R`: población limpia (25.940), columnas originales, `malo`, variables, `muestra` |
+| `main.R` | Corre todo el pipeline (pasos 0 a 7) y guarda la salida |
 | `R/funciones.R` | Todas las funciones (lectura, métricas, tramos/WoE/IV, scorecard, economía) |
-| `R/01_auditoria.R` … `R/06_responsabilidad.R` | Los seis pasos del análisis (sección 8) |
+| `R/00_limpieza.R` | Propuesta A–D (sección 7): genera las dos bases |
+| `R/01_auditoria.R` … `R/07_red_neuronal.R` | Los siete pasos del análisis (sección 8) |
+| `informe/informe.html` → `informe/Informe_linea_de_credito.pdf` | Carilla para el Gerente + informe técnico (PDF impreso con Edge headless) |
 | `exploracion/inv1.R` … `inv5.R` | Investigación de consistencia de los datos (sección 6); no forman parte del pipeline |
 | `resultados/salida.txt` | Salida completa del último corrido |
-| `resultados/calibracion.png`, `resultados/resultado_por_corte.png` | Gráficos |
+| `resultados/calibracion.png`, `resultados/resultado_por_corte.png`, `resultados/comp_*.png` | Gráficos (los `comp_` comparan logit, scorecard y red) |
 
 ## 2. La consigna, resumida
 
@@ -207,7 +213,7 @@ Los no registrados son atrasos reales: los **512 clientes "al día" en junio que
 confirma los códigos casi al 100%. Para septiembre solo se puede chequear si había deuda (`BILL_AMT1 > 0`).
 Regla uniforme posible: **atraso en el mes k = resumen > 0 y (código ≥ 1 o no pagó nada de ese resumen).**
 
-## 7. Propuesta de limpieza (🔶 pendiente de confirmar; todavía no se tocó ningún dato)
+## 7. Propuesta de limpieza (✅ confirmada y aplicada en `R/00_limpieza.R`; las cifras se reproducen exactas)
 
 **A. Descartar 153 clientes por datos contradictorios**
 - 96 con código de atraso en junio sin tener deuda (R1 en junio): su estado de junio no tiene sentido.
@@ -234,105 +240,107 @@ con consumo; los saldos negativos o sobre el límite; los códigos raros de `EDU
 **Implicancia sobre el momento de decisión:** usar el pago de julio para saber si estaba al día en junio mueve la
 decisión a **fin de julio**. Lo conocido entonces: estados de abril a junio, resúmenes de abril a julio y pagos de abril
 a julio. La madurez (estados de julio a septiembre) se conoce con los pagos de agosto a octubre, así que sigue siendo
-futuro. 🔶 Decidir si se suman `BILL_AMT3`/`PAY_AMT3` como variables y si el saldo/EAD pasa a `BILL_AMT3`.
+futuro. ✅ Decidido: `BILL_AMT3`/`PAY_AMT3` **no** se suman como variables y el saldo/EAD sigue siendo `BILL_AMT4`
+(resumen de junio). Se declara en los límites.
 
 **CSV a generar:** `datos/base_limpia.csv` con los 25.940 clientes, las 25 columnas originales (con `BILL_AMT1` bien
 nombrada), `malo` (1/0) y `meses_atraso` recalculada.
 
 ---
 
-## 8. Pipeline construido (estado actual, ANTES de aplicar la propuesta A–D)
+## 8. Pipeline construido (sobre la base limpia)
 
-Correr desde la carpeta del caso: `Rscript main.R`. Escribe `resultados/salida.txt` y los dos gráficos.
+Correr desde la carpeta del caso: `Rscript main.R` (≈6,5 min; casi todo es la CV de la red). Escribe
+`resultados/salida.txt` y los gráficos.
 
 | Módulo | Qué hace |
 |---|---|
 | `R/funciones.R` | `leer_datos` (corrige el encabezado `t`), métricas (AUC, KS, calibración con IC 95%, PSI), tramos (`armar_cortes`: deciles → junta tramos chicos o sin buenos/malos → fuerza monotonía; NA = tramo "Especial"), `woe_tabla`, `ajustar_scorecard` (IV, selección, logit sobre WoE, saca β negativos, tarjeta), `puntuar`, economía (`resultado_realizado`, `resultado_esperado`, `corte_optimo`, `ic_diferencia` por bootstrap) |
-| `01_auditoria.R` | Códigos por mes (en formato cliente-mes), transiciones, saltos, alineación código-pago, atrasos sin deuda, montos |
-| `02_ventana.R` | Marcas de mora (principal y variantes), población, variables, separación 70/30 (semilla 2026) |
-| `03_modelos.R` | Logit de referencia y scorecard con su tarjeta y el chequeo de suma |
+| `00_limpieza.R` | Propuesta A–D; genera `base_limpia.csv` con la partición 70/30 (semilla 2026). En `main.R` corre en su propio entorno |
+| `01_auditoria.R` | Sobre los datos ORIGINALES: códigos por mes, transiciones, saltos, alineación código-pago, atrasos sin deuda, montos |
+| `02_ventana.R` | Lee `base_limpia.csv`: población, `malo` (verifica con `stopifnot` que es ≥ 1 con deuda en jul–sep), variantes de la marca para la sensibilidad, variables, train/test según la columna `muestra` |
+| `03_modelos.R` | Logit de referencia y scorecard con su tarjeta y el chequeo de suma. Tramos, WoE e IV solo con entrenamiento |
 | `04_evaluacion.R` | Exactitud, AUC/Gini/KS, calibración, PSI, tarjetas alternativas, sensibilidad a la marca de malo |
 | `05_decision.R` | Políticas en plata, IC bootstrap contra el sistema actual, curva de resultado por corte, sensibilidad a ingreso/LGD, motivos por cliente |
 | `06_responsabilidad.R` | Desempeño por sexo, edad y estado civil; aporte de las variables sensibles |
+| `07_red_neuronal.R` | Red `nnet` (mismas variables candidatas, estandarizadas con entrenamiento; tamaño y decay por CV de 5 pliegues en entrenamiento; promedio de 5 inicios) y comparación de los tres modelos: AUC, calibración, plata contra el sistema actual, explicabilidad |
 
-**Definición usada hoy:** población `PAY_4 ≤ 0` (26.490; quedan afuera 3.510 atrasados en junio, con 78,9% de mora
-posterior); `malo` = atraso ≥ 1 con deuda en julio–septiembre (15,3% en entrenamiento); entrenamiento 18.543 /
-validación 7.947.
+**Definición usada:** población = al día en junio después de A y B (25.940: código −2 4.327, −1 5.658, 0 15.955);
+`malo` = código ≥ 1 con deuda en julio–septiembre (14,9%; 15,2% en entrenamiento, 14,3% en validación);
+entrenamiento 18.158 / validación 7.782. Decisión a fin de julio, con variables solo de abril a junio.
 
 **Variables candidatas** (solo abril–junio): `limite`, `uso_jun`, `uso_prom`, `uso_max`, `tend_uso`, `vol_uso`,
 `pago_jun` (`PAY_AMT4/BILL_AMT5`), `pago_prom` (mayo–junio), `estado_jun` (categórica −2/−1/0), `meses_atraso`
-(abril–mayo, por código), `meses_revolvente`, `meses_sin_consumo`. Proporción pagada: NA si no había resumen (tramo
-"Especial"), tope en 1.
+(abril–mayo, **con la vara de pagos, regla D**), `meses_revolvente`, `meses_sin_consumo`. Proporción pagada: NA si no
+había resumen (tramo "Especial"; en la red, 0 + indicador), tope en 1.
 
 **Logit de referencia:** `LIMIT_BAL`, `PAY_4`–`PAY_6`, `BILL_AMT4`–`BILL_AMT6`, `PAY_AMT4`–`PAY_AMT6`, tal como vienen.
 
-## 9. Resultados (validación, definición actual)
+## 9. Resultados (validación, base limpia)
 
-**Scorecard elegido:** `limite` (IV 0,30), `uso_jun` (0,23), `estado_jun` (0,22), `meses_atraso` (0,20), `pago_jun` (0,19),
-`tend_uso` (0,04). `vol_uso` salió por β negativo. Los β van de 0,22 a 0,75 (todos positivos). El chequeo de la tarjeta
-da una diferencia de 1e-13 puntos.
+**Scorecard elegido:** `limite` (IV 0,29), `uso_jun` (0,24), `estado_jun` (0,23), `pago_jun` (0,21), `meses_atraso` (0,19),
+`tend_uso` (0,05). `vol_uso` salió por β negativo. Los β van de 0,03 (`pago_jun`, casi nulo) a 0,85, todos positivos.
+El chequeo de la tarjeta da una diferencia de 1e-13 puntos. Corte de equilibrio: 518,8 puntos (PD 25%).
 
-| | Valor |
-|---|---|
-| Exactitud de "nunca predice mora" / logit / scorecard | 84,7% / 84,6% / 84,6% (la exactitud no informa nada) |
-| AUC entrenamiento → validación, scorecard | 0,705 → 0,698 (sin sobreajuste) |
-| AUC validación, logit | 0,688 |
-| Calibración del scorecard | Los 10 deciles dentro del IC 95%; PD media 15,4% contra 15,3% observada |
-| PSI entrenamiento contra validación | 0,001 (trivial: es una partición al azar del mismo período; no prueba estabilidad en el tiempo) |
-| Tarjeta de 3 variables (límite, estado de junio, atraso) | AUC 0,693 (casi igual que la de 6) |
-| Tarjeta sin límite | AUC 0,672 |
-
-**Sensibilidad a la marca de malo** (cada scorecard reentrenado con su marca):
-
-| Marca | Tasa | AUC propio | IV `estado_jun` |
+| Validación | Logit de referencia | Scorecard | Red neuronal (8 neuronas, decay 1) |
 |---|---|---|---|
-| ≥ 1 con deuda (principal) | 15,3% | 0,698 | 0,216 |
-| ≥ 1 literal | 21,1% | 0,660 | 0,017 |
-| ≥ 2 | 14,7% | 0,714 | 0,293 |
+| AUC entrenamiento → validación | 0,697 → 0,692 | 0,708 → 0,708 | 0,723 → 0,713 |
+| Gini / KS | 0,384 / 0,279 | 0,415 / 0,310 | 0,427 / 0,314 |
+| Brier | 0,1144 | 0,1128 | 0,1124 |
+| Deciles de calibración dentro del IC 95% | 7 de 10 | **10 de 10** | 8 de 10 |
+| PD media (mora observada 14,3%) | 15,0% | 15,0% | 15,0% |
+| Explicabilidad | 11 coeficientes sobre montos/códigos crudos | Tarjeta de 31 casilleros, motivo por cliente | 137 pesos, caja negra |
 
-Con la marca literal, los clientes sin consumo pasan a ser los más riesgosos (26,1% contra 5,0%): es el efecto de los
-"1" imposibles de septiembre.
+- Diferencias de AUC (IC 95% bootstrap): scorecard − logit +0,015 [+0,007; +0,023]; red − scorecard +0,006 [+0,000; +0,012].
+- Exactitud con corte 50%: "nunca predice mora" 85,7%, logit 85,7%, scorecard 85,8%: no informa nada.
+- PSI entrenamiento contra validación: 0,001 (trivial: partición al azar del mismo período).
+- Tarjeta de 3 variables (límite, estado de junio, atraso): AUC 0,703. Tarjeta sin límite: AUC 0,688.
+- Sensibilidad a la marca: ≥ 1 con deuda 14,3% (AUC 0,708; IV `estado_jun` 0,227); ≥ 1 literal 19,9% (0,672; 0,016);
+  ≥ 2 13,9% (0,719; 0,322). Con la marca literal, los sin consumo serían los más riesgosos (25,2% contra 4,9%).
 
 **Políticas (validación, resultado realizado en millones de NT$):**
 
 | Política | Restringidos | Mora de los mantenidos | Resultado | Diferencia contra el sistema actual (IC 90%) |
 |---|---|---|---|---|
-| Mantener a todos | 0% | 15,3% | 24,2 | −3,49 [−4,80; −2,27] |
-| **Sistema actual** (restringir si se atrasó en abril–mayo) | 6,6% | 13,5% | **27,7** | — |
-| Logit, PD < 25% | 12,4% | 12,4% | 26,3 | −1,40 [−2,44; −0,40] |
-| **Scorecard, puntaje ≥ 519** | 13,1% | 12,2% | **28,0** | +0,29 [−0,07; +0,65] |
-| Scorecard, corte óptimo de entrenamiento (523) | 15,5% | 11,8% | 28,0 | +0,31 [−0,13; +0,77] |
-| Scorecard sin límite, ≥ 519 | 6,5% | 13,5% | 27,6 | −0,11 [−0,28; −0,01] |
+| Mantener a todos | 0% | 14,3% | 26,7 | −2,47 [−3,55; −1,48] |
+| **Sistema actual** (restringir si se atrasó en abril–mayo, regla D) | 9,8% | 12,1% | **29,2** | — |
+| Logit de referencia, PD < 25% | 9,2% | 12,1% | 28,6 | −0,62 [−1,44; +0,07] |
+| **Scorecard, puntaje ≥ 519** | 12,7% | 11,3% | **29,5** | +0,29 [−0,16; +0,73] |
+| Scorecard, corte óptimo de entrenamiento (521) | 14,5% | 11,0% | 29,5 | +0,29 [−0,20; +0,78] |
+| Scorecard sin límite, ≥ 519 | 8,4% | 12,1% | 28,9 | −0,26 [−0,68; +0,17] |
+| Red neuronal, PD < 25% | 14,9% | 11,0% | 29,2 | +0,04 [−0,56; +0,60] |
 
-- El resultado esperado según el modelo (27,3 MM) se parece al realizado (28,0): las PD sirven para decidir.
-- La curva de resultado por corte es plana entre 500 y 525 puntos y su máximo cae cerca de 519.
-- **Sensibilidad a los parámetros:** con margen bajo o pérdida alta, el scorecard vale mucho más que la regla (ingreso
-  10% y LGD 80%: +2,0 contra −7,5 MM). Con margen alto, la regla alcanza o gana.
-- **Motivos de los restringidos:** en el 66% de los casos, el motivo principal es el límite; en el 34%, el atraso previo.
-- **Responsabilidad:** el modelo está calibrado en cada grupo. Menores de 30: 18,9% de restringidos contra 9,9% en
-  30–44, con mora real de 18,0% contra 13,8%; el límite mediano es 90.000 contra 200.000. Sumar sexo, edad y estado
-  civil no mejora el AUC (0,698 → 0,698): no se usan.
+- Red − scorecard: −0,26 MM [−0,75; +0,22]; deciden distinto en 385 clientes (4,9%).
+- Resultado esperado según el scorecard (29,0 MM) contra realizado (29,5): las PD sirven para decidir.
+- **Sensibilidad a los parámetros:** con ingreso 10% y LGD 80%, sistema actual −7,0 MM contra scorecard +1,6 MM; con
+  margen alto (30%), la regla casi alcanza.
+- **Motivos de los restringidos:** límite 64%, atraso previo 36%.
+- **Responsabilidad:** menores de 30: 17,9% de restringidos contra 9,6% en 30–44, con mora real de 15,9% contra 13,7%;
+  límite mediano 100.000 contra 200.000. Sumar sexo, edad y estado civil no mejora el AUC (0,708 → 0,706): no se usan.
 
-## 10. Conclusiones (provisorias, hasta aplicar la propuesta A–D)
+*Referencia, antes de la limpieza (población `PAY_4 ≤ 0`, 26.490 clientes, `meses_atraso` por código):* AUC del
+scorecard 0,698, del logit 0,688; scorecard +0,29 MM [−0,07; +0,65] contra el sistema actual. Las conclusiones no cambian.
+
+## 10. Conclusiones (con la propuesta A–D aplicada)
 
 1. **La marca de la consigna (≥ 1 literal) no sirve con estos datos:** cuenta como atrasos los "1" de septiembre sin
    deuda. Se usa "≥ 1 con deuda".
 2. **Los datos tienen tres formas de registrar atrasos** (abril–junio laxa, julio–agosto estricta, septiembre ambigua).
-   La marca de malo (julio–septiembre) está bien medida; las variables de historia (abril–junio) subregistran atrasos.
-   La propuesta D lo corrige.
-3. **El scorecard ordena de forma aceptable (AUC ≈ 0,70) y está bien calibrado,** pero en plata **casi no le gana a la
-   regla simple** (+0,29 MM, IC que incluye el cero).
-4. **Toda la ventaja viene del límite.** Sin él, el scorecard no supera a la regla. El límite es una decisión previa del
-   banco (el modelo reusa esa evaluación), está correlacionado con la edad y hace que "tu límite es bajo" sea el motivo
-   principal de 2 de cada 3 restricciones: difícil de explicar y potencialmente injusto.
-5. **Un AUC parecido no implica la misma decisión:** el logit pierde 1,4 MM contra la regla simple.
-6. **Recomendación provisoria:** el grueso del valor está en restringir a quien ya se atrasó (con la vara de pagos). El
-   scorecard suma solo si el negocio acepta usar el límite como variable, y conviene validarlo en otro período antes.
+   La regla D corrige la historia de abril–mayo; el sistema actual medido así es más exigente (restringe 9,8%) y más fuerte.
+3. **El scorecard ordena de forma aceptable (AUC 0,708) y es el único calibrado en los 10 deciles,** pero en plata
+   **casi no le gana a la regla simple** (+0,29 MM, IC que incluye el cero).
+4. **La ventaja viene del límite.** Sin él, el scorecard pierde contra la regla. El límite es una decisión previa del
+   banco, está correlacionado con la edad y es el motivo principal de 2 de cada 3 restricciones.
+5. **Un AUC más alto no implica una mejor decisión:** la red tiene el AUC más alto (0,713) pero gana menos que el
+   scorecard (29,2 contra 29,5 MM) y no se puede explicar. El logit de referencia pierde 0,62 MM contra la regla.
+6. **Recomendación:** scorecard con corte en 519 puntos. El grueso del valor está en restringir a quien ya se atrasó; el
+   scorecard suma si el negocio acepta usar el límite como variable y conviene validarlo en otro período antes.
 
 **Límites a declarar:** no hay validación fuera del período; la exposición usa el saldo y no la línea disponible (un
 cliente con saldo 0 puede usar todo su límite); solo se observan clientes aprobados (sesgo de selección); el
 significado de los códigos se infirió de los datos y no está documentado; los "1" de septiembre con deuda (≈145) son
-ambiguos.
+ambiguos; no se usan las variables de julio aunque se conocen al decidir (decisión conservadora contra fugas de
+información, que puede costar algo de discriminación).
 
 ## 11. Registro de correcciones (para no repetir errores)
 
@@ -349,11 +357,16 @@ ambiguos.
 
 ## 12. Pendientes
 
-1. 🔶 **Confirmar la propuesta A–D** (sección 7) y generar `datos/base_limpia.csv`.
-2. Adaptar `02_ventana.R` para leer la base limpia (población, `malo`, `meses_atraso` con la vara de pagos) y decidir si
-   entran las variables de julio (`BILL_AMT3`, `PAY_AMT3`) y si la EAD pasa a `BILL_AMT3`. Volver a correr y revisar si
-   cambian las conclusiones de la sección 10.
-3. Escribir la página para el Gerente de Riesgos (sin jerga; definición, modelo, desempeño, política, resultado, límites).
+1. ✅ **Propuesta A–D aplicada** (`R/00_limpieza.R` → `datos/base_limpia.csv`). Cifras
+   idénticas a la sección 7: 153 + 3.907 fuera, 25.940 clientes, 14,9% de malos, 2.657 con atraso previo.
+2. ✅ **`02_ventana.R` lee la base limpia** y `main.R` corre de punta a punta (pasos 0 a 7), con la red neuronal dentro
+   del pipeline (`R/07_red_neuronal.R`). Las conclusiones de la sección 10 se mantienen.
+   ✅ Cerrado: las variables de julio (`BILL_AMT3`, `PAY_AMT3`) **no** entran y la EAD sigue siendo el saldo de junio.
+   El modelo queda como está (solo abril–junio); figura en los límites del informe y de la sección 10.
+3. ✅ **Informe y carilla para el Gerente:** `informe/Informe_linea_de_credito.pdf` (página 1: carilla para el Gerente;
+   páginas 2–6: problema, datos, limpieza, comparación de modelos, política recomendada y límites). Fuente:
+   `informe/informe.html`. Para regenerarlo después de cambiar resultados: editar el HTML con los números nuevos y
+   ejecutar `msedge --headless=new --no-pdf-header-footer --print-to-pdf=informe/Informe_linea_de_credito.pdf informe/informe.html`.
 4. Opcionales: validación fuera de tiempo con ventanas corridas (por ejemplo, entrenar en abril–mayo → junio–julio y
-   validar en mayo–junio → julio–agosto, ambas antes de septiembre; con la vara uniforme de 6.5); `nnet` como
-   comparación; scorecard por tramo de límite.
+   validar en mayo–junio → julio–agosto, ambas antes de septiembre; con la vara uniforme de 6.5); ✅ `nnet` como
+   comparación (hecho); scorecard por tramo de límite.

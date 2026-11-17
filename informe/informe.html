@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Caso línea de crédito: informe</title>
+<style>
+  @page { size: A4; margin: 16mm 17mm; }
+  :root { --azul: #2E5A88; --rojo: #C8553D; --gris: #555; --linea: #d0d5dc; --fondo: #f3f5f8; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10pt; line-height: 1.42; color: #1d1d1f; margin: 0; }
+  h1 { font-size: 18pt; color: var(--azul); margin: 0 0 2pt; }
+  .sub { color: var(--gris); font-size: 9.5pt; margin-bottom: 10pt; border-bottom: 2px solid var(--azul); padding-bottom: 5pt; }
+  h2 { font-size: 12.5pt; color: var(--azul); margin: 14pt 0 4pt; border-bottom: 1px solid var(--linea); padding-bottom: 2pt; break-after: avoid; }
+  h3 { font-size: 10.6pt; margin: 9pt 0 3pt; break-after: avoid; }
+  p { margin: 0 0 5pt; text-align: justify; }
+  ul, ol { margin: 0 0 5pt; padding-left: 15pt; }
+  li { margin-bottom: 2pt; }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; background: var(--fondo); padding: 0 2pt; border-radius: 2px; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 7pt; font-size: 8.9pt; break-inside: avoid; }
+  th, td { border-bottom: 1px solid var(--linea); padding: 2.6pt 5pt; text-align: left; vertical-align: top; }
+  th { background: var(--fondo); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.destacar td { font-weight: 600; background: #eaf0f7; }
+  .caja { background: var(--fondo); border-left: 3px solid var(--azul); padding: 6pt 9pt; margin: 5pt 0 8pt; break-inside: avoid; }
+  .caja p:last-child, .caja ul:last-child { margin-bottom: 0; }
+  .figs { display: flex; gap: 10pt; margin: 5pt 0; break-inside: avoid; }
+  figure { margin: 0; flex: 1; break-inside: avoid; }
+  figure img { width: 100%; display: block; border: 1px solid var(--linea); }
+  figcaption { font-size: 8.4pt; color: var(--gris); margin-top: 3pt; }
+  .flujo { display: flex; gap: 4pt; margin: 5pt 0 8pt; font-size: 8.6pt; break-inside: avoid; }
+  .flujo div { flex: 1; background: var(--fondo); border: 1px solid var(--linea); padding: 4pt; text-align: center; }
+  .flujo b { display: block; font-size: 11.5pt; color: var(--azul); }
+  .flujo .fin { background: var(--azul); color: #fff; } .flujo .fin b { color: #fff; }
+  .salto { break-before: page; }
+  .nota { font-size: 8.4pt; color: var(--gris); }
+  /* Carilla del Gerente */
+  .gerente { font-size: 10pt; }
+  .gerente .etiqueta { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .06em; color: var(--rojo); font-weight: 600; }
+  .kpis { display: flex; gap: 6pt; margin: 6pt 0 8pt; }
+  .kpis div { flex: 1; border: 1px solid var(--linea); padding: 5pt 6pt; background: #fff; }
+  .kpis b { display: block; font-size: 15pt; color: var(--azul); line-height: 1.15; }
+  .kpis span { font-size: 8.4pt; color: var(--gris); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ CARILLA PARA EL GERENTE ═══════════════════════════ -->
+<section class="gerente">
+<div class="etiqueta">Para el Gerente de Riesgos · una carilla</div>
+<h1>¿A quién le mantenemos la línea de crédito?</h1>
+<div class="sub">Recomendación sobre la línea de crédito de la billetera · 16 de noviembre de 2026</div>
+
+<p><b>La pregunta.</b> Cuál es la probabilidad de que un cliente que hoy está al día se atrase 30 días o más en los próximos tres meses, y a quién conviene mantenerle la línea.</p>
+
+<div class="caja">
+<p><b>Recomendación:</b> mantener la línea a los clientes con <b>puntaje ≥ 519</b> en la tarjeta de puntos, que equivale a una probabilidad de atraso menor a 25%, y restringirla al resto. Con un ingreso del 20% y una pérdida del 60% del saldo, ese es el punto en que mantener al cliente deja de ser rentable.</p>
+</div>
+
+<div class="kpis">
+  <div><b>12,7%</b><span>de los clientes restringidos (9% del saldo)</span></div>
+  <div><b>11,3%</b><span>de mora entre los que mantienen la línea (hoy: 12,1%)</span></div>
+  <div><b>29,5 MM</b><span>de resultado en la muestra de prueba (sistema actual: 29,2 MM; mantener a todos: 26,7 MM)</span></div>
+</div>
+
+<p><b>Qué esperar.</b> Contra la regla actual (restringir a quien se atrasó en abril o mayo), la tarjeta gana +0,3 millones de NT$ en la muestra de prueba. <b>Esa mejora no está garantizada:</b> con 90% de confianza va de −0,2 a +0,7 MM. La mayor parte del valor ya la captura la regla actual: restringir a quien se atrasó. La tarjeta vale más cuando el negocio es más ajustado. Con un ingreso del 10% y una pérdida del 80%, la regla actual pierde 7,0 MM y la tarjeta gana 1,6 MM.</p>
+
+<p><b>Por qué la tarjeta de puntos y no un modelo más complejo.</b> Probamos también una red neuronal. Ordena a los clientes apenas mejor, pero en plata no le gana a la tarjeta (29,2 contra 29,5 MM) y no permite explicar por qué se restringe a alguien. La tarjeta sí lo permite: cada restricción tiene un motivo concreto, como "límite bajo" o "atraso en abril–mayo". Sus probabilidades coinciden con la mora observada en los 10 grupos de riesgo.</p>
+
+<p><b>Qué corregimos en los datos.</b> La base registraba atrasos de clientes que no debían nada y dejaba sin registrar atrasos reales en abril–junio. Lo corregimos con reglas explícitas, antes de construir el modelo. Sin esa corrección, los clientes sin consumo habrían parecido los más riesgosos.</p>
+
+<p><b>Riesgos y límites</b></p>
+<ul>
+  <li><b>El límite pesa mucho.</b> En 2 de cada 3 restricciones el motivo principal es "límite bajo", que es una decisión previa del banco. Por eso los menores de 30 años quedan más restringidos (18% contra 10% de los de 30–44 años). Su mora es algo mayor (16% contra 14%), y el modelo está bien calibrado en cada grupo. No usamos sexo, edad ni estado civil: no mejoran el modelo.</li>
+  <li><b>Lo probamos con datos del mismo período.</b> Antes de aplicarlo masivamente conviene validarlo con clientes de otro período, o con una prueba piloto, y seguir mes a mes que la población no cambie.</li>
+  <li><b>Solo vemos clientes ya aprobados.</b> Además, la exposición se mide con el saldo y no con la línea disponible: un cliente con saldo cero puede usar todo su límite.</li>
+</ul>
+</section>
+
+<!-- ═══════════════════════════ INFORME TÉCNICO ═══════════════════════════ -->
+<section class="salto">
+<h1>Informe: datos, limpieza y comparación de modelos</h1>
+<div class="sub">Caso de clase · Riesgos, Universidad de San Andrés · Pipeline en R (<code>Rscript main.R</code>) · 16 de noviembre de 2026</div>
+
+<h2>1. El problema y la definición adoptada</h2>
+<p>Una fintech tiene una línea de crédito dentro de su billetera y no tiene un modelo de riesgo para ese producto. Usamos los datos de la UCI (Taiwán, 2005): 30.000 clientes con su límite, datos demográficos y, de abril a septiembre, el código de estado de pago (<code>PAY_</code>), el resumen (<code>BILL_AMT</code>) y lo pagado en el mes (<code>PAY_AMT</code>).</p>
+<ul>
+  <li><b>Población:</b> clientes <b>al día en junio</b>, es decir, con código −2, −1 o 0 y que pagaron algo de su resumen. Los atrasados en junio son un caso de cobranza, no de mantener la línea, y quedan afuera.</li>
+  <li><b>Momento de decisión: fin de julio.</b> El estado de junio recién se confirma con el pago de julio (sección 2.1). Las variables usan solo información de abril a junio.</li>
+  <li><b>Variable objetivo:</b> <code>malo = 1</code> si el cliente tiene un código ≥ 1 <b>con deuda</b> (resumen &gt; 0) en julio, agosto o septiembre, y 0 si no. <b>No</b> usamos <code>default payment next month</code>.</li>
+</ul>
+
+<h2>2. Problemas encontrados en los datos</h2>
+<h3>2.1 A qué pago corresponde cada código</h3>
+<p>El código del mes <i>k</i> describe cómo se pagó el resumen de ese mes <b>durante el mes siguiente</b> (<code>PAY_AMT<sub>k−1</sub></code> contra <code>BILL_AMT<sub>k</sub></code>). Llegamos a esa conclusión probando las dos alineaciones posibles: con esta, el 98% de los clientes con código −1 pagó el total y el 99% de los que tienen código 0 pagó solo una parte. De ahí sale que el estado de junio se conoce en julio y que el de septiembre no se puede verificar, porque depende del pago de octubre.</p>
+<h3>2.2 Los saltos de 0 a 2 no son errores</h3>
+<p>Hay entre 862 y 1.623 saltos de dos niveles por mes, y todos van de "al día" a 2. En esta base el primer atraso se anota como 2, y el código funciona como una categoría, no como una cuenta de meses. Descartarlos habría borrado casi todos los primeros atrasos. <b>No se tocan.</b></p>
+<h3>2.3 El criterio para registrar atrasos cambia según el mes</h3>
+<table>
+  <tr><th>Clientes al día que no pagaron nada: % registrado como atraso</th><th class="n">≤ 1.000</th><th class="n">1.000–5.000</th><th class="n">5.000–20.000</th><th class="n">&gt; 20.000</th></tr>
+  <tr><td>Mayo</td><td class="n">13,8%</td><td class="n">10,8%</td><td class="n">45,1%</td><td class="n">80,5%</td></tr>
+  <tr><td>Junio</td><td class="n">33,2%</td><td class="n">37,4%</td><td class="n">64,6%</td><td class="n">88,0%</td></tr>
+  <tr><td>Julio</td><td class="n">95,7%</td><td class="n">100%</td><td class="n">100%</td><td class="n">99,1%</td></tr>
+  <tr><td>Agosto</td><td class="n">96,5%</td><td class="n">98,4%</td><td class="n">99,3%</td><td class="n">100%</td></tr>
+</table>
+<p>De abril a junio la base subregistra atrasos, y los no registrados son reales: los 512 clientes "al día" en junio que no pagaron nada tienen 32,6% de mora posterior, contra 18,6% del resto.</p>
+<h3>2.4 Registros contradictorios</h3>
+<table>
+  <tr><th>Regla (cliente-mes)</th><th class="n">abr</th><th class="n">may</th><th class="n">jun</th><th class="n">jul</th><th class="n">ago</th><th class="n">sep</th></tr>
+  <tr><td>R1: código de atraso sin deuda</td><td class="n">22</td><td class="n">52</td><td class="n">96</td><td class="n">125</td><td class="n">84</td><td class="n"><b>1.689</b></td></tr>
+  <tr><td>R2: código de atraso habiendo pagado ≥ 95% del resumen</td><td class="n">8</td><td class="n">8</td><td class="n">15</td><td class="n">15</td><td class="n">11</td><td class="n">—</td></tr>
+  <tr><td>R3: código al día, con resumen &gt; 0 y sin ningún pago</td><td class="n">557</td><td class="n">893</td><td class="n">512</td><td class="n">12</td><td class="n">10</td><td class="n">—</td></tr>
+</table>
+<p>El 92% de los "1" de septiembre de clientes que venían al día no tenía resumen que pagar. Con la marca literal de la consigna (≥ 1), la mora sube de 15,2% a 21,2%, y los clientes sin consumo pasan a parecer los más riesgosos (25,2% contra 4,9%). También hay detalles menores: <code>BILL_AMT1</code> viene con el encabezado <code>t</code>, <code>EDUCATION</code> y <code>MARRIAGE</code> tienen códigos sin documentar, y hay saldos negativos o por encima del límite, que no son errores.</p>
+
+<h2>3. Cómo los resolvimos (reglas A–D)</h2>
+<table>
+  <tr><th style="width:21%">Regla</th><th>Qué hace</th><th style="width:30%">Por qué</th></tr>
+  <tr><td><b>A.</b> Descartar contradictorios</td><td>153 clientes: 96 con atraso sin deuda en junio y 57 con atraso habiendo pagado el total (abril–agosto).</td><td>Registros sin sentido; el de junio además define la población.</td></tr>
+  <tr><td><b>B.</b> Población al día en junio</td><td>Fuera 3.384 atrasados en junio por código y 523 que figuran al día pero no pagaron nada de su resumen.</td><td>Son cobranza. El segundo grupo se detecta aplicando a junio el criterio de julio–agosto.</td></tr>
+  <tr><td><b>C.</b> Variable objetivo</td><td>Código ≥ 1 con deuda en julio–septiembre.</td><td>Respeta los 30 días y no cuenta los "1" sin deuda. Al cliente no se lo descarta.</td></tr>
+  <tr><td><b>D.</b> Historia de atrasos</td><td>Un mes de abril o mayo cuenta como atrasado si hay código ≥ 1 con deuda o si no se pagó nada del resumen.</td><td>Corrige el subregistro: los clientes con atraso previo pasan de 1.637 a 2.657.</td></tr>
+</table>
+<div class="flujo">
+  <div>Originales<b>30.000</b></div><div>A. Contradictorios<b>−153</b></div>
+  <div>B. Atrasados en junio<b>−3.907</b></div><div class="fin">Población final<b>25.940</b>14,9% malos</div>
+</div>
+<p><b>No se tocan:</b> los saltos de 0 a 2, los "1" de septiembre sin deuda (solo no cuentan como atraso), el −2 con consumo, los saldos negativos o sobre el límite y los códigos raros de educación y estado civil, que no entran al modelo. La partición es 70% entrenamiento (18.158) y 30% validación (7.782), con semilla 2026, y se hizo <b>antes</b> de mirar cualquier resultado. Todo esto lo implementa <code>R/00_limpieza.R</code>, que genera <code>datos/base_limpia.csv</code>.</p>
+
+<h2>4. Los tres modelos</h2>
+<ul>
+  <li><b>Logit de referencia:</b> las columnas originales disponibles al decidir (<code>LIMIT_BAL</code>, <code>PAY_4–6</code>, <code>BILL_AMT4–6</code>, <code>PAY_AMT4–6</code>), tal como vienen.</li>
+  <li><b>Scorecard clásico:</b>
+    <ul>
+      <li>Parte de 12 variables candidatas: límite; uso del límite en junio, promedio, máximo, tendencia y volatilidad; proporción pagada; estado de junio; meses con atraso, en revolvente y sin consumo.</li>
+      <li><b>Los tramos, el WoE y el IV se calcularon únicamente con la muestra de entrenamiento.</b> La validación se puntúa con esos mismos cortes y tablas de WoE, sin volver a estimarlos.</li>
+      <li>Selección: variables con IV ≥ 0,02, sin |correlación| &gt; 0,7 con otra ya elegida, y logit sobre los WoE.</li>
+      <li>Quedaron 6 variables: límite (IV 0,29), uso en junio (0,24), estado de junio (0,23), proporción pagada en junio (0,21), meses con atraso (0,19) y tendencia del uso (0,05). La volatilidad salió por coeficiente negativo.</li>
+      <li>La escala es 600 puntos = odds 50 a 1, con PDO 20. La suma de la tarjeta reproduce el modelo con un error de 1e-13 puntos.</li>
+    </ul>
+  </li>
+  <li><b>Red neuronal</b> (<code>nnet</code>, opcional de la consigna):
+    <ul>
+      <li>Usa las mismas variables candidatas, en versión numérica: dummies del estado de junio e indicadores de "sin resumen".</li>
+      <li>Las variables se estandarizaron con la media y el desvío de entrenamiento.</li>
+      <li>El número de neuronas y la penalización se eligieron por validación cruzada de 5 pliegues <b>dentro de entrenamiento</b>: ganaron 8 neuronas con decay 1, lo que da 137 pesos.</li>
+      <li>La predicción final promedia 5 redes con distinto punto de partida.</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>5. Comparación</h2>
+<table>
+  <tr><th>Validación (7.782 clientes)</th><th class="n">Logit de referencia</th><th class="n">Scorecard</th><th class="n">Red neuronal</th></tr>
+  <tr><td>AUC entrenamiento → validación</td><td class="n">0,697 → 0,692</td><td class="n">0,708 → 0,708</td><td class="n">0,723 → 0,713</td></tr>
+  <tr><td>Gini / KS (validación)</td><td class="n">0,384 / 0,279</td><td class="n">0,415 / 0,310</td><td class="n">0,427 / 0,314</td></tr>
+  <tr><td>Brier</td><td class="n">0,1144</td><td class="n">0,1128</td><td class="n">0,1124</td></tr>
+  <tr><td>Deciles de calibración dentro del IC 95%</td><td class="n">7 de 10</td><td class="n">10 de 10</td><td class="n">8 de 10</td></tr>
+  <tr><td>PD media contra mora observada (14,3%)</td><td class="n">15,0%</td><td class="n">15,0%</td><td class="n">15,0%</td></tr>
+  <tr><td>Exactitud con corte 50% ("nunca mora": 85,7%)</td><td class="n">85,7%</td><td class="n">85,8%</td><td class="n">—</td></tr>
+  <tr><td>Parámetros / cómo se explica</td><td>11 coeficientes sobre montos y códigos crudos: difíciles de leer</td><td>31 casilleros de puntos: motivo por cliente</td><td>137 pesos sin lectura directa: caja negra</td></tr>
+</table>
+<p>Diferencias de AUC con IC 95% bootstrap: scorecard − logit <b>+0,015</b> [+0,007; +0,023]; red − scorecard <b>+0,006</b> [+0,000; +0,012]. La red sobreajusta un poco más (pierde 0,010 de AUC de entrenamiento a validación, contra 0,000 del scorecard). La exactitud no informa nada: es la misma que la de un modelo que nunca predice mora.</p>
+
+<div class="figs">
+  <figure><img src="../resultados/comp_roc.png" alt="Curvas ROC"><figcaption>Curvas ROC en validación. Scorecard y red casi superpuestas; el logit de referencia queda por debajo.</figcaption></figure>
+  <figure><img src="../resultados/comp_calibracion.png" alt="Calibración"><figcaption>Calibración por deciles. El scorecard sigue la diagonal en los 10 deciles; el logit queda fuera del IC 95% en los deciles 6, 7 y 10.</figcaption></figure>
+</div>
+
+<h3>5.1 Resultado en plata</h3>
+<p>Mantener la línea es rentable si (1 − PD) × 20% − PD × 60% &gt; 0, es decir, si la PD es menor a 25%. En puntaje, eso equivale a 519 puntos. El sistema actual restringe a quien tuvo algún atraso en abril o mayo, medido con la regla D.</p>
+<table>
+  <tr><th>Política (validación)</th><th class="n">Restringidos</th><th class="n">Mora mantenidos</th><th class="n">Resultado (MM NT$)</th><th class="n">Contra el sistema actual (IC 90%)</th></tr>
+  <tr><td>Mantener a todos</td><td class="n">0,0%</td><td class="n">14,3%</td><td class="n">26,7</td><td class="n">−2,47 [−3,55; −1,48]</td></tr>
+  <tr><td>Sistema actual (atraso abril–mayo)</td><td class="n">9,8%</td><td class="n">12,1%</td><td class="n">29,2</td><td class="n">—</td></tr>
+  <tr><td>Logit de referencia, PD &lt; 25%</td><td class="n">9,2%</td><td class="n">12,1%</td><td class="n">28,6</td><td class="n">−0,62 [−1,44; +0,07]</td></tr>
+  <tr class="destacar"><td>Scorecard, puntaje ≥ 519</td><td class="n">12,7%</td><td class="n">11,3%</td><td class="n">29,5</td><td class="n">+0,29 [−0,16; +0,73]</td></tr>
+  <tr><td>Red neuronal, PD &lt; 25%</td><td class="n">14,9%</td><td class="n">11,0%</td><td class="n">29,2</td><td class="n">+0,04 [−0,56; +0,60]</td></tr>
+</table>
+<p>La red restringe a más clientes que el scorecard, pero los que agrega cuestan más en ingresos perdidos de lo que ahorran en mora: queda 0,26 MM por debajo del scorecard (IC 90% [−0,75; +0,22]). Los dos modelos deciden distinto para 385 clientes (4,9%). El resultado esperado del scorecard según sus propias PD (29,0 MM) se parece al realizado (29,5 MM), así que sus probabilidades sirven para decidir.</p>
+<figure style="max-width: 74%; margin: 4pt auto 6pt;"><img src="../resultados/comp_umbral.png" alt="Resultado por umbral"><figcaption>Resultado realizado según el umbral de PD. Los tres modelos alcanzan su máximo cerca del 25% y, en ese punto, solo el scorecard supera con algo de margen al sistema actual.</figcaption></figure>
+
+<h2>6. Política recomendada</h2>
+<div class="caja">
+<p><b>Scorecard con corte en 519 puntos (PD &lt; 25%).</b> Es el modelo que mejor decide en plata (29,5 MM) y el único calibrado en los 10 deciles. Además, se puede explicar cliente por cliente. En los clientes restringidos, el motivo principal es el límite en el 64% de los casos y el atraso previo en el 36%. El corte que maximiza el resultado en entrenamiento (521) es prácticamente el mismo, y la curva es plana en esa zona.</p>
+</div>
+<ul>
+  <li><b>La red neuronal no se recomienda.</b> Su ventaja en AUC es chica, no se traduce en plata y se pierde la explicabilidad.</li>
+  <li><b>El logit de referencia sirve como piso de comparación.</b> Sobre columnas crudas ordena peor y pierde contra la regla simple.</li>
+  <li><b>La mejora sobre el sistema actual es chica y no es significativa.</b> El valor del modelo crece cuando el margen es bajo o la pérdida alta: con ingreso 10% y LGD 80%, la regla actual pierde 7,0 MM y el scorecard gana 1,6 MM.</li>
+  <li><b>Sin el límite como variable, el scorecard no le gana a la regla</b> (−0,26 MM). Usarlo es una decisión de negocio, porque el límite es una evaluación previa del banco y está correlacionado con la edad.</li>
+  <li><b>Responsabilidad.</b> No usamos sexo, edad ni estado civil: sumarlos no mejora el AUC (0,708 contra 0,706). Los menores de 30 años quedan más restringidos (17,9% contra 9,6% en 30–44), con una mora observada de 15,9% contra 13,7% y un límite mediano de 100.000 contra 200.000.</li>
+</ul>
+
+<h2>7. Límites</h2>
+<ul>
+  <li>La validación es una partición al azar del mismo período. El PSI de 0,001 es trivial y no prueba estabilidad en el tiempo: hace falta una validación fuera de tiempo.</li>
+  <li>Solo observamos clientes aprobados (sesgo de selección). La exposición usa el saldo de junio y no la línea disponible.</li>
+  <li>El significado de los códigos (−2, 0 y el primer atraso como 2) se infirió de los datos y no está documentado. Quedan ≈145 "1" de septiembre con deuda que son ambiguos.</li>
+  <li>Decidimos no incorporar las variables de julio (<code>BILL_AMT3</code>, <code>PAY_AMT3</code>), aunque ya se conocen a fin de julio, que es cuando se decide. El modelo usa solo información de abril a junio y la exposición es el saldo de junio. Así nos protegemos contra filtrar información del futuro, a costa de no aprovechar el último mes, que podría mejorar algo la discriminación.</li>
+</ul>
+<p class="nota">Reproducción: <code>Rscript main.R</code> desde la carpeta del caso (≈ 6,5 minutos, casi todo es la validación cruzada de la red). La salida completa queda en <code>resultados/salida.txt</code>.</p>
+</section>
+
+</body>
+</html>
